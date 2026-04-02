@@ -1,0 +1,340 @@
+<html>
+<head>
+  <title>Background Changer Settings</title>
+  <script type="module" src="/plugins/background_changer/webui/bg-store.js"></script>
+  <style>
+    .bgc-panel {
+      font-family: inherit;
+      color: #e4e4e7;
+    }
+    .bgc-panel * { box-sizing: border-box; }
+
+    /* ── header ── */
+    .bgc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .bgc-header h2 { margin: 0 0 2px; font-size: 1rem; font-weight: 600; }
+    .bgc-header p  { margin: 0; font-size: 0.78rem; color: #a1a1aa; }
+
+    /* toggle */
+    .bgc-toggle-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0; }
+    .bgc-toggle-label { font-size: 0.78rem; color: #a1a1aa; }
+    .bgc-toggle-btn {
+      position: relative; width: 40px; height: 22px;
+      border-radius: 11px; border: none; cursor: pointer;
+      transition: background 0.2s; flex-shrink: 0;
+      background: #52525b;
+    }
+    .bgc-toggle-btn.on { background: #3b82f6; }
+    .bgc-toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+      transition: transform 0.2s;
+    }
+    .bgc-toggle-btn.on .bgc-toggle-thumb { transform: translateX(18px); }
+
+    /* ── preview strip ── */
+    .bgc-preview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .bgc-preview-thumb {
+      width: 72px; height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid #52525b;
+    }
+    .bgc-preview-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .bgc-preview-info span {
+      display: block;
+      font-size: 0.75rem;
+      color: #a1a1aa;
+      margin-bottom: 2px;
+    }
+    .bgc-preview-info strong {
+      display: block;
+      font-size: 0.82rem;
+      color: #e4e4e7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bgc-remove-btn {
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .bgc-remove-btn:hover { background: #ef4444; color: #fff; }
+
+    /* ── upload zone ── */
+    .bgc-dropzone {
+      border: 2px dashed #52525b;
+      border-radius: 10px;
+      padding: 18px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .bgc-dropzone:hover,
+    .bgc-dropzone.drag-over { border-color: #3b82f6; background: rgba(59,130,246,.06); }
+    .bgc-dropzone-icon {
+      width: 28px; height: 28px;
+      color: #71717a;
+      margin: 0 auto 6px;
+      display: block;
+    }
+    .bgc-dropzone-text {
+      font-size: 0.82rem;
+      color: #d4d4d8;
+      margin: 0 0 3px;
+    }
+    .bgc-dropzone-hint {
+      font-size: 0.72rem;
+      color: #71717a;
+      margin: 0;
+    }
+    .bgc-dropzone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    /* spinning loader */
+    .bgc-spin {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid #52525b;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: bgc-spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes bgc-spin { to { transform: rotate(360deg); } }
+
+    /* ── sliders ── */
+    .bgc-field { margin-bottom: 16px; }
+    .bgc-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .bgc-field-label { font-size: 0.82rem; color: #d4d4d8; font-weight: 500; }
+    .bgc-field-value {
+      font-size: 0.78rem; color: #71717a;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      border-radius: 4px;
+      padding: 1px 7px;
+      min-width: 46px;
+      text-align: center;
+    }
+    .bgc-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: #3f3f46;
+      outline: none;
+      cursor: pointer;
+      margin: 0 0 4px;
+    }
+    .bgc-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #3b82f6;
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(59,130,246,.3);
+    }
+    .bgc-range::-moz-range-thumb {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: none;
+      cursor: pointer;
+    }
+    .bgc-range-limits {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #52525b;
+    }
+
+    /* ── select ── */
+    .bgc-select {
+      width: 100%;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      border-radius: 7px;
+      color: #e4e4e7;
+      font-size: 0.82rem;
+      padding: 7px 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2371717a' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    .bgc-select:focus { border-color: #3b82f6; }
+    .bgc-select-label { font-size: 0.82rem; color: #d4d4d8; font-weight: 500; margin-bottom: 6px; display: block; }
+
+    /* divider */
+    .bgc-divider { border: none; border-top: 1px solid #27272a; margin: 16px 0; }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:transparent;">
+
+<div x-data>
+  <template x-if="$store.bgChangerStore">
+    <div class="bgc-panel" x-init="$store.bgChangerStore.onOpen()" x-destroy="$store.bgChangerStore.cleanup()">
+
+      <!-- ── Header ── -->
+      <div class="bgc-header">
+        <div>
+          <h2>Background Changer</h2>
+          <p>Set a custom background image for Agent Zero.</p>
+        </div>
+        <label class="bgc-toggle-wrap" title="Enable or disable background">
+          <span class="bgc-toggle-label" x-text="$store.bgChangerStore.enabled ? 'On' : 'Off'"></span>
+          <button
+            type="button"
+            class="bgc-toggle-btn"
+            :class="$store.bgChangerStore.enabled ? 'on' : ''"
+            @click.stop="$store.bgChangerStore.enabled = !$store.bgChangerStore.enabled; $store.bgChangerStore.saveSettings()"
+          >
+            <span class="bgc-toggle-thumb"></span>
+          </button>
+        </label>
+      </div>
+
+      <!-- ── Current image preview strip ── -->
+      <template x-if="$store.bgChangerStore.previewUrl">
+        <div class="bgc-preview">
+          <img
+            class="bgc-preview-thumb"
+            :src="$store.bgChangerStore.previewUrl"
+            alt="Current background"
+          />
+          <div class="bgc-preview-info">
+            <span>Current background</span>
+            <strong>Image uploaded</strong>
+          </div>
+          <button
+            type="button"
+            class="bgc-remove-btn"
+            @click.stop="$store.bgChangerStore.removeBackground()"
+          >Remove</button>
+        </div>
+      </template>
+
+      <!-- ── Upload zone ── -->
+      <div
+        class="bgc-dropzone"
+        :class="$store.bgChangerStore.dragOver ? 'drag-over' : ''"
+        @dragover.prevent="$store.bgChangerStore.dragOver = true"
+        @dragleave.prevent="$store.bgChangerStore.dragOver = false"
+        @drop.prevent="$store.bgChangerStore.handleDrop($event)"
+        @click.stop="$refs.fileInput.click()"
+      >
+        <template x-if="!$store.bgChangerStore.uploading">
+          <div>
+            <svg class="bgc-dropzone-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <p class="bgc-dropzone-text" x-text="$store.bgChangerStore.previewUrl ? 'Drop or click to replace image' : 'Drop image here or click to browse'"></p>
+            <p class="bgc-dropzone-hint">PNG · JPG · WEBP · GIF · AVIF · BMP</p>
+          </div>
+        </template>
+        <template x-if="$store.bgChangerStore.uploading">
+          <div style="padding:6px 0;">
+            <span class="bgc-spin"></span>
+            <span style="font-size:0.82rem;color:#d4d4d8;">Uploading&hellip;</span>
+          </div>
+        </template>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp"
+          x-ref="fileInput"
+          @change="$store.bgChangerStore.handleFileInput($event)"
+          @click.stop
+        />
+      </div>
+
+      <hr class="bgc-divider" />
+
+      <!-- ── Opacity ── -->
+      <div class="bgc-field">
+        <div class="bgc-field-row">
+          <label class="bgc-field-label">Opacity</label>
+          <span class="bgc-field-value" x-text="$store.bgChangerStore.opacityPercent + '%'"></span>
+        </div>
+        <input
+          type="range" min="0" max="1" step="0.01"
+          class="bgc-range"
+          x-model="$store.bgChangerStore.opacity"
+          @change="$store.bgChangerStore.saveSettings()"
+        />
+        <div class="bgc-range-limits"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <!-- ── Blur ── -->
+      <div class="bgc-field">
+        <div class="bgc-field-row">
+          <label class="bgc-field-label">Blur</label>
+          <span class="bgc-field-value" x-text="$store.bgChangerStore.blur + 'px'"></span>
+        </div>
+        <input
+          type="range" min="0" max="20" step="1"
+          class="bgc-range"
+          x-model="$store.bgChangerStore.blur"
+          @change="$store.bgChangerStore.saveSettings()"
+        />
+        <div class="bgc-range-limits"><span>None</span><span>20px</span></div>
+      </div>
+
+      <!-- ── Fit Mode ── -->
+      <div class="bgc-field" style="margin-bottom:4px;">
+        <label class="bgc-select-label">Fit Mode</label>
+        <select
+          class="bgc-select"
+          x-model="$store.bgChangerStore.size"
+          @change="$store.bgChangerStore.saveSettings()"
+        >
+          <option value="cover">Cover &mdash; fill, crop if needed</option>
+          <option value="contain">Contain &mdash; fit, letterbox</option>
+          <option value="auto">Auto &mdash; original size</option>
+        </select>
+      </div>
+
+    </div>
+  </template>
+</div>
+
+</body>
+</html>

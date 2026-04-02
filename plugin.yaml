@@ -1,0 +1,8 @@
+name: background_changer
+title: Background Changer
+description: Set a custom background image for the Agent Zero UI homepage. Upload and change the background from the plugin settings.
+version: 1.0.0
+settings_sections:
+  - developer
+per_project_config: false
+per_agent_config: false

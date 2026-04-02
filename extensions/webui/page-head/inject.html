@@ -1,0 +1,71 @@
+<style id="bg-changer-style">
+  #bg-changer-overlay {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    pointer-events: none;
+    background-image: var(--bg-changer-url, none);
+    background-size: var(--bg-changer-size, cover);
+    background-position: var(--bg-changer-position, center center);
+    background-repeat: no-repeat;
+    opacity: var(--bg-changer-opacity, 0);
+    filter: blur(var(--bg-changer-blur, 0px));
+    transition: opacity 0.4s ease, filter 0.4s ease;
+  }
+
+  /* When background is active, hide the Agent Zero watermark logo on the homepage
+     and make the welcome container transparent so the overlay shows through cleanly */
+  body.bg-changer-active .welcome-container::before {
+    opacity: 0 !important;
+  }
+
+  body.bg-changer-active .welcome-container {
+    background: transparent !important;
+  }
+</style>
+<script type="module">
+  function ensureOverlay() {
+    let el = document.getElementById("bg-changer-overlay");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bg-changer-overlay";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  async function applyBackground() {
+    try {
+      const res = await fetch("/api/plugins/background_changer/info");
+      if (!res.ok) return;
+      const data = await res.json();
+      const root = document.documentElement;
+
+      if (data.enabled && data.url) {
+        root.style.setProperty("--bg-changer-url", `url('${data.url}')`);
+        root.style.setProperty("--bg-changer-opacity", data.opacity ?? 0.15);
+        root.style.setProperty("--bg-changer-blur", `${data.blur ?? 0}px`);
+        root.style.setProperty("--bg-changer-size", data.size ?? "cover");
+        root.style.setProperty("--bg-changer-position", data.position ?? "center center");
+        document.body.classList.add("bg-changer-active");
+      } else {
+        root.style.setProperty("--bg-changer-url", "none");
+        root.style.setProperty("--bg-changer-opacity", "0");
+        document.body.classList.remove("bg-changer-active");
+      }
+
+      ensureOverlay();
+    } catch (e) {
+      // Silent fail — background is non-critical
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyBackground);
+  } else {
+    applyBackground();
+  }
+
+  window.addEventListener("background-changer:update", applyBackground);
+</script>
